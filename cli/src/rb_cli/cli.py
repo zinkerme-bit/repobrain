@@ -364,6 +364,13 @@ def init_cmd(
     if not target.exists():
         target.mkdir(parents=True, exist_ok=True)
         console.print(f"[dim]Created directory [bold]{target}[/bold][/dim]")
+    elif not target.is_dir():
+        console.print(
+            f"[bold red]✗[/bold red] Target path [bold]{target}[/bold] exists "
+            "and is not a directory. "
+            "Pass a directory path to inject RepoBrain context into.",
+        )
+        raise typer.Exit(code=1)
 
     templates = _get_templates_dir()
     if not templates.exists():

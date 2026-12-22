@@ -41,6 +41,33 @@ def test_init_reports_only_copied_templates(tmp_path: Path, monkeypatch, force: 
         assert "--force" in result.output
 
 
+@pytest.mark.parametrize("force", [False, True])
+def test_init_rejects_existing_regular_file(
+    tmp_path: Path, monkeypatch, force: bool
+) -> None:
+    """rb init must reject an existing regular-file target before copying templates."""
+    target = tmp_path / "keep.txt"
+    target.write_text("keep", encoding="utf-8")
+    monkeypatch.setattr(cli.time, "sleep", lambda _: None)
+
+    args = ["init", str(target)]
+    if force:
+        args.append("--force")
+    result = runner.invoke(app, args)
+
+    assert result.exit_code == 1, result.output
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+    assert "not a directory" in result.output
+    assert str(target.resolve()) in result.output
+    assert "Traceback" not in result.output
+    assert "RepoBrain initialized" not in result.output
+    assert "Injecting RepoBrain context files" not in result.output
+    assert target.is_file()
+    assert target.read_text(encoding="utf-8") == "keep"
+    assert not (tmp_path / "AGENTS.md").exists()
+    assert not (tmp_path / "artifacts").exists()
+
+
 def test_init_skips_existing_without_force(tmp_path: Path) -> None:
     """Without --force, existing files are not overwritten."""
     # First init
